@@ -22,10 +22,28 @@ def source_image() -> str:
     return os.path.join(here, IMAGE_NAME)
 
 
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+MAX_BYTES = 1024 * 1024  # the gate refuses anything over 1 MiB
+
+
+def check_image(path: str) -> str | None:
+    """Return a problem description, or None if the drawing passes the gate."""
+    with open(path, "rb") as fh:
+        if fh.read(len(PNG_MAGIC)) != PNG_MAGIC:
+            return "shopfront image is not a PNG"
+    if os.path.getsize(path) > MAX_BYTES:
+        return "shopfront image is over the 1 MiB gate"
+    return None
+
+
 def main() -> int:
     src = source_image()
     if not os.path.isfile(src):
         print(f"missing shopfront image: {src}", file=sys.stderr)
+        return 1
+    problem = check_image(src)
+    if problem:
+        print(problem, file=sys.stderr)
         return 1
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     shutil.copyfile(src, OUTPUT_PATH)
